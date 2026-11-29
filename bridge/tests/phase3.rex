@@ -328,7 +328,7 @@ call ok "... trapped, the condition object's RESULT is the value, as plain Rexx 
 -- as in plain Rexx, past the Rexx code that called .NET (its condition
 -- object, THROWN included, raised again as it is); CALL ON does not trap
 -- it; .NET sees it as a RexxException whose Thrown is true.
-do                                    -- (r13550 or later: always, since the minimum r13564)
+do                                    -- (r13550 or later: always, the minimum being later)
   thrower = .Thrower~new
   call ok "THROW, .NET sends to the method: caught two levels up", thrownUp(thrower, "send"), "USER OOPS thrown a1 1"
   call ok "... through a .NetHandler's method", thrownUp(thrower, "handler"), "USER OOPS thrown a1 1"
@@ -347,7 +347,7 @@ end
 -- RexxException.Throw: .NET code throwing a Rexx condition to its Rexx
 -- caller (rexxnet: the Throw API, ooRexx r13546, RFE #31), as the THROW
 -- instruction there would.
-do                                    -- (r13550 or later: always, since the minimum r13564)
+do                                    -- (r13550 or later: always, the minimum being later)
   th = .net~RexxNetTests~Throwing
   call ok "RexxException.Throw: caught two levels up, thrown, at the call", throwUp(th, "user"), "USER BADCONFIG [no port] [the config] 1 1"
   call ok "... with no description", throwUp(th, "bare"), "USER BARE [] [The NIL object] 1 1"

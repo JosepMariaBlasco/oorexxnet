@@ -798,30 +798,16 @@ static void haltBack(RexxThreadContext *c)
     c->RaiseCondition("HALT", NULLOBJECT, NULLOBJECT, NULLOBJECT);
 }
 
-// The revision of the ooRexx running (.RexxInfo~revision), 0 if unknown.
-static wholenumber_t rexxRevision(RexxThreadContext *c)
-{
-    static wholenumber_t revision = -1;
-    if (revision >= 0) return revision;
-    wholenumber_t r = 0;
-    RexxObjectPtr info = c->SendMessage1(c->GetGlobalEnvironment(), "AT", c->String("REXXINFO"));
-    RexxObjectPtr v = info && !c->CheckCondition() ? c->SendMessage0(info, "REVISION") : NULLOBJECT;
-    if (c->CheckCondition()) c->ClearCondition();
-    else if (v && c->ObjectToWholeNumber(v, &r)) revision = r;
-    return r;
-}
-
 // A condition object raised again on c as it was: thrown again if it was
 // thrown (THROWN .true; RFE #31), else raised. Since ooRexx r13554
 // RaiseConditionObject always raises (one level, THROWN .false) and
-// ThrowObject throws (the bridge's minimum, r13564, has both). ThrowObject
-// came in the same thread interface version as RaiseConditionObject, so a
-// rexxnet loaded by an ooRexx older than r13554 (below the minimum: not
-// installed by install.rex) is told by the revision and raises as before.
+// ThrowObject throws (thread interface 105, r13568; the bridge's minimum,
+// r13704, has it). A rexxnet loaded by an older ooRexx (below the minimum:
+// not installed by install.rex) raises as before.
 static void raiseOrThrow(RexxThreadContext *c, RexxDirectoryObject k)
 {
     RexxObjectPtr thrown = c->DirectoryAt(k, "THROWN");
-    if (thrown == c->True() && rexxRevision(c) >= 13554) { c->ThrowObject(k); return; }
+    if (thrown == c->True() && c->functions->interfaceVersion >= THREAD_INTERFACE_VERSION_5_3_0) { c->ThrowObject(k); return; }
     c->RaiseConditionObject(k);
 }
 
@@ -855,7 +841,7 @@ static int raiseHeld(RexxThreadContext *c, int id, RexxObjectPtr *answer)
     if (halt) haltBack(c);
     else if (c->functions->interfaceVersion < THREAD_INTERFACE_VERSION_5_3_0)       // (an ooRexx older than the minimum: no such entry)
         c->RaiseException1(Rexx_Error_Execution_user_defined,
-            c->String("ooRexx/.NET needs ooRexx 5.3.0 r13564 or later to raise a Rexx condition again"));
+            c->String("ooRexx/.NET needs ooRexx 5.3.0 r13704 or later to raise a Rexx condition again"));
     else
     {
         raiseOrThrow(c, (RexxDirectoryObject)k.object);

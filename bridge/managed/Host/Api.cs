@@ -34,8 +34,8 @@ internal struct RexxOptionData
 internal static unsafe class Native
 {
     public const ushort REXX_VALUE_CSTRING = 15, REXX_VALUE_POINTER = 16;
-    public const long InstanceInterfaceVersion = 101, ThreadInterfaceVersion = 104;   // RaiseConditionObject: ooRexx 5.3.0 r13329 or later
-    public const int MinimumRevision = 13564;             // the bridge's minimum (also install.rex's): ThrowObject, r13554, has no interface version of its own
+    public const long InstanceInterfaceVersion = 101, ThreadInterfaceVersion = 105;   // ThrowObject: ooRexx 5.3.0 r13568 or later
+    public const int MinimumRevision = 13704;             // the bridge's minimum (also install.rex's), the family's revision
 
     static Native()
     {
@@ -498,7 +498,7 @@ internal readonly unsafe struct Ctx
     /// #883, ooRexx r13329: thread interface 104), the same way.
     public void RaiseConditionObject(nint condition) =>
         ((delegate* unmanaged<nint, nint, void>)F(ThreadInterface.RaiseConditionObject))(P, condition);
-    // ooRexx r13554 or later (the minimum has it; same interface version as before)
+    // thread interface 105 (ooRexx r13568 or later: the minimum has it)
     public void ThrowObject(nint condition) =>
         ((delegate* unmanaged<nint, nint, void>)F(ThreadInterface.ThrowObject))(P, condition);
 

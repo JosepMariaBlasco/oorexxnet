@@ -181,8 +181,7 @@ public sealed unsafe partial class RexxInterpreter : IDisposable
             if (rc == 0 || ip == 0) throw new InvalidOperationException("ooRexx could not create an interpreter instance");
             var r = new RexxInterpreter(ip, cp);
             var c = new Ctx(cp);
-            // (ThrowObject, r13554, came in the same thread interface version
-            // as RaiseConditionObject: the revision tells them apart)
+            // (the revision too: the family's minimum, past the interface versions)
             if (r.inst.Version < Native.InstanceInterfaceVersion || c.Version < Native.ThreadInterfaceVersion || c.Revision < Native.MinimumRevision)
             {
                 r.inst.Terminate();

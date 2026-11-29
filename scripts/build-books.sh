@@ -2,7 +2,8 @@
 # build-books.sh: builds the books in docs/books (DocBook 4.5, the format of
 # ooRexx's own books) as PDFs and HTML, with ooRexx's documentation tools:
 # bldoc_orx's hldoc2pdf and hldoc2HTML, which highlight the Rexx listings
-# with the Rexx Parser.
+# with the Rexx Parser that comes with ooRexx (extensions/parser, RFE #878:
+# parser.cls and parser/ next to rexx, ooRexx r13570 or later).
 #
 #   scripts/build-books.sh                    # every book -> $OUT/<book>.pdf,
 #                                             # $OUT/<book>-html/ (and .zip)
@@ -19,8 +20,9 @@
 #               or only what the PDFs and HTML need (2 MB; the CI does this):
 #                 svn export .../docs/trunk/tools/bldoc_orx docSVN/tools/bldoc_orx
 #                 svn export .../docs/trunk/oorexx docSVN/oorexx
-#   REXX_PARSER the Rexx Parser (default $WORK/rexx-parser), its latest release:
-#               https://rexx.epbcn.com/rexx-parser/Rexx-Parser-latest.zip, unzipped
+#   REXX_PARSER for DIAGRAMS=1 only: a copy of the Rexx Parser's repository
+#               (default $WORK/rexx-parser), for its bin/ebnf2svg.rex, which
+#               ooRexx does not ship; it runs alone, and the books never see it
 #   rexx, xsltproc, the DocBook 4.5 DTD and the DocBook XSL stylesheets
 #   (Debian/Ubuntu: docbook-xml docbook-xsl), Apache FOP (fop) and Java;
 #   fonts-liberation for the fonts the stylesheets ask for.
@@ -40,14 +42,23 @@ OUT=${OUT:-$WORK/books}
 STAGE=${STAGE:-$WORK/books-build}
 BOOKS=${BOOKS:-"dotnetref dotnetcookbook"}
 
-for need in "$DOCS_SVN/tools/bldoc_orx/hldocprep.rex" "$DOCS_SVN/oorexx/en-US/Legal_Notice.xml" \
-            "$REXX_PARSER/bin/parser.cls"; do
+for need in "$DOCS_SVN/tools/bldoc_orx/hldocprep.rex" "$DOCS_SVN/oorexx/en-US/Legal_Notice.xml"; do
   [ -f "$need" ] || { echo "build-books.sh: $need not found (see the comments at the top)" >&2; exit 2; }
 done
 for tool in rexx xsltproc fop java zip; do
   command -v $tool >/dev/null || { echo "build-books.sh: $tool not on the PATH" >&2; exit 2; }
 done
-export PATH="$REXX_PARSER/bin:$PATH"
+# Only ooRexx's own Parser: nothing of another copy on REXX_PATH, or the two
+# mix (oorexx-bridges, CONVENTIONS.md, "The Rexx Parser is ooRexx's own")
+PARSER=$(cd "$(dirname "$(command -v rexx)")" && pwd)/parser.cls
+[ -f "$PARSER" ] || { echo "build-books.sh: no $PARSER: an ooRexx with its Parser is needed (r13570 or later)" >&2; exit 2; }
+if [ -n "${REXX_PATH:-}" ]; then
+  for d in ${REXX_PATH//:/ }; do
+    [ -f "$d/parser.cls" ] && [ "$(cd "$d" && pwd)/parser.cls" != "$PARSER" ] &&
+      { echo "build-books.sh: another Rexx Parser on REXX_PATH ($d): remove it" >&2; exit 2; }
+  done
+fi
+echo "build-books.sh: the Rexx Parser of ooRexx $(rexx -v 2>&1 | sed -n 's/.* \(r[0-9]*\)$/\1/p' | head -1): $PARSER"
 
 if [ "${DIAGRAMS:-0}" = 1 ]; then
   RR=$DOCS_SVN/tools/RailRoadDiagrams

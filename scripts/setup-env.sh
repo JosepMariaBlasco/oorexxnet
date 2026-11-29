@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The working environment of ooRexx/.NET, on demand:
-#   1. ooRexx: the revision the sessions use, OOREXX_TRUNK_REV in
-#      .github/workflows/build.yml (the CI's trunk job), else its OOREXX_REV
-#      (the environment variable OOREXX_REV overrides both): the .deb of
+#   1. ooRexx: the revision the sessions use, OOREXX_REV in
+#      .github/workflows/build.yml (the environment variable OOREXX_REV
+#      overrides it; OOREXX_TRUNK_REV there, if ever back, first): the .deb of
 #      ooRexx's own builds on SourceForge (5.3.0 trunk, into /usr/local, API
 #      headers included) if there is one for it, else main/trunk at that
 #      revision built from SVN into /usr/local (subversion, cmake, g++;

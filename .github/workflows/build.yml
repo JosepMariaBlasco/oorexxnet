@@ -2,7 +2,10 @@
 # NuGet package with the native library of all three, and the binary zip
 # (rexxnet-*.zip: all three, with install.rex), which it then installs and
 # checks on each of them. ooRexx comes from its portable builds on SourceForge, pinned to one
-# revision: the bridge needs at least r13564 (the family's base: THROW in r13541,
+# revision: the bridge needs at least r13704 (the family's base, 29/11/2026: the
+# Rexx Parser inside ooRexx, RFE #878, which the books are highlighted with;
+# thread interface 105 for ThrowObject; RFE #892; #2181-#2194, #1743; earlier
+# r13564: THROW in r13541,
 # the Throw API in r13546, error 4.901 in r13550, ThrowObject in r13554, which a
 # thrown condition is passed on with, RaiseConditionObject always raising; #2179,
 # #2180; earlier r13532: FINALLY
@@ -57,8 +60,7 @@ on:
   workflow_dispatch:
 
 env:
-  OOREXX_REV: "13564"                 # SourceForge's builds: the three platforms, the package, the install jobs
-  OOREXX_TRUNK_REV: "13564"           # main/trunk built from SVN (no builds on SourceForge yet): job trunk, the sessions
+  OOREXX_REV: "13704"                 # SourceForge's builds: every job, and the sessions (scripts/setup-env.sh)
   OOREXX_URL: https://downloads.sourceforge.net/project/oorexx/oorexx/5.3.0beta/portable
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "1"
@@ -132,62 +134,6 @@ jobs:
           name: native-${{ matrix.name }}
           path: ${{ env.REXXNET_BUILD }}/rexxnet/${{ matrix.native }}
 
-  # The bridge on ooRexx's trunk, built from SVN at OOREXX_TRUNK_REV (cached):
-  # ahead of SourceForge's builds when trunk moves past OOREXX_REV (the same
-  # revision since the minimum r13564)
-  trunk:
-    name: linux-x64 (ooRexx trunk)
-    needs: trunk-oorexx
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - run: echo "REXXNET_BUILD=$RUNNER_TEMP/build" >> "$GITHUB_ENV"
-      - uses: actions/checkout@v6
-      - uses: actions/setup-dotnet@v5
-        with:
-          dotnet-version: |
-            8.0.x
-            10.0.x
-      - uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/oorexx-stage
-          key: oorexx-trunk-${{ env.OOREXX_TRUNK_REV }}-ubuntu2404-v3
-          fail-on-cache-miss: true
-      - name: ooRexx trunk r${{ env.OOREXX_TRUNK_REV }}
-        run: |
-          sudo cp -a "$RUNNER_TEMP/oorexx-stage/usr/local/." /usr/local/
-          sudo ldconfig
-          rexx -v | tee /dev/stderr | grep -q " r$OOREXX_TRUNK_REV$"   # (the revision built, not r0: the trunk tests check it)
-      - name: Test suites
-        run: bridge/tests/run.sh
-      - name: The guide's examples
-        run: rexx docs/check-guide.rex
-      - name: The books' examples
-        run: rexx docs/check-books.rex
-      - name: Smoke tests
-        run: smoke/run.sh && smoke/hostapi/run.sh
-
-  # ooRexx's main/trunk at OOREXX_TRUNK_REV, built once per revision (the
-  # cache keeps it: ~6 minutes when it misses)
-  trunk-oorexx:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    steps:
-      - id: cache
-        uses: actions/cache@v4
-        with:
-          path: ${{ runner.temp }}/oorexx-stage
-          key: oorexx-trunk-${{ env.OOREXX_TRUNK_REV }}-ubuntu2404-v3
-      - if: steps.cache.outputs.cache-hit != 'true'
-        name: Build ooRexx trunk r${{ env.OOREXX_TRUNK_REV }} from SVN
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq subversion cmake g++ >/dev/null
-          # a checkout, not an export: CMake takes the revision from its SVN info (an export is r0)
-          svn checkout -q -r "$OOREXX_TRUNK_REV" https://svn.code.sf.net/p/oorexx/code-0/main/trunk "$RUNNER_TEMP/oorexx"
-          cmake -S "$RUNNER_TEMP/oorexx" -B "$RUNNER_TEMP/oorexx-build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local
-          cmake --build "$RUNNER_TEMP/oorexx-build" -j"$(nproc)"
-          DESTDIR="$RUNNER_TEMP/oorexx-stage" cmake --install "$RUNNER_TEMP/oorexx-build"
-
   windows:
     name: win-x64
     runs-on: windows-2022
@@ -254,10 +200,10 @@ jobs:
 
   # The books (docs/books), as PDFs and HTML, with ooRexx's own documentation
   # tools (docs/trunk/tools/bldoc_orx, from ooRexx's SVN) and the Rexx
-  # Parser, which highlights their Rexx listings: artifact books. (Their
-  # examples are run by the jobs above: docs/check-books.rex.)
+  # Parser that comes with ooRexx, which highlights their Rexx listings
+  # (never another copy: oorexx-bridges, CONVENTIONS.md): artifact books.
+  # (Their examples are run by the jobs above: docs/check-books.rex.)
   books:
-    needs: trunk-oorexx                   # the Rexx Parser's latest release needs THROW (r13546)
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -268,29 +214,22 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq subversion xsltproc docbook-xml docbook-xsl fop fonts-liberation zip >/dev/null
-      - uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/oorexx-stage
-          key: oorexx-trunk-${{ env.OOREXX_TRUNK_REV }}-ubuntu2404-v3
-          fail-on-cache-miss: true
-      - name: ooRexx trunk r${{ env.OOREXX_TRUNK_REV }}
+      - name: ooRexx r${{ env.OOREXX_REV }} (.deb, with its Rexx Parser)
         run: |
-          sudo cp -a "$RUNNER_TEMP/oorexx-stage/usr/local/." /usr/local/
-          sudo ldconfig
-          rexx -v | tee /dev/stderr | grep -q " r$OOREXX_TRUNK_REV$"   # (the revision built, not r0: the trunk tests check it)
-      - name: ooRexx's documentation tools, and the Rexx Parser
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/oorexx.deb" \
+            "https://downloads.sourceforge.net/project/oorexx/oorexx/5.3.0beta/oorexx-5.3.0-$OOREXX_REV.ubuntu2404.x86_64.deb"
+          sudo dpkg -i "$RUNNER_TEMP/oorexx.deb" >/dev/null && sudo ldconfig
+          rexx -v | tee /dev/stderr | grep -q " r$OOREXX_REV$"
+          test -f /usr/local/bin/parser.cls
+      - name: ooRexx's documentation tools
         run: |
           U=https://svn.code.sf.net/p/oorexx/code-0/docs/trunk
           mkdir -p "$RUNNER_TEMP/docSVN/tools"
           svn export -q "$U/tools/bldoc_orx" "$RUNNER_TEMP/docSVN/tools/bldoc_orx"
           svn export -q "$U/oorexx" "$RUNNER_TEMP/docSVN/oorexx"
-          # the Rexx Parser's latest release
-          curl -sSfL --retry 3 -o "$RUNNER_TEMP/parser.zip" https://rexx.epbcn.com/rexx-parser/Rexx-Parser-latest.zip
-          mkdir -p "$RUNNER_TEMP/rexx-parser" && unzip -q "$RUNNER_TEMP/parser.zip" -d "$RUNNER_TEMP/rexx-parser"
-          test -f "$RUNNER_TEMP/rexx-parser/bin/parser.cls"   # (Rexx.Parser.cls before the release of 21/11/2026)
       - name: Build the books
         run: |
-          DOCS_SVN=$RUNNER_TEMP/docSVN REXX_PARSER=$RUNNER_TEMP/rexx-parser \
+          DOCS_SVN=$RUNNER_TEMP/docSVN \
           STAGE=$RUNNER_TEMP/books-build OUT=$RUNNER_TEMP/books scripts/build-books.sh
       - uses: actions/upload-artifact@v6
         with:

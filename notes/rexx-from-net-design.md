@@ -763,14 +763,12 @@ condition acted on when the native code returns. Both re-raise points and
 the host's `ThrowAgain` call one function for it (rexxnet's
 `raiseOrThrow`, the host's `Ctx.RaiseOrThrow`): `ThrowObject` when the
 object's `THROWN` is `.true` (compared with `.true`: an object made by hand
-may have none), else `RaiseConditionObject`. **The minimum is r13564**
-(21/11/2026: SourceForge builds again, and dropped r13532's Windows and
-macOS files; the CI's jobs all run r13564). `ThrowObject` came in the same
-thread interface version (104), so `interfaceVersion` cannot tell an
-older ooRexx: the host's `Create` refuses one below the minimum by its
-revision (`.RexxInfo~revision`, read once), as `install.rex` does, and
-rexxnet calls `ThrowObject` only from r13554 (a `rexxnet` not installed,
-loaded by an older ooRexx, raises as before). Measured on
+may have none), else `RaiseConditionObject`. Since r13568 thread interface
+**105** says that `ThrowObject` is there (104 was r13329-r13553, with
+`RaiseConditionObject` only), and the bridge checks it: the host's
+`Create` asks for 105 (and for the minimum revision, the family's, r13704
+since 29/11/2026; r13564 from 21/11, when it was checked by revision
+alone), rexxnet for 105 before it calls `ThrowObject`. Measured on
 r13564: with `RaiseConditionObject` alone the thrown tests fail (`THROWN`
 0, stopped one level up: 12 of them); with the switch, every suite passes.
 
