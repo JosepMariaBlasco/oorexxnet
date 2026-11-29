@@ -145,14 +145,22 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+      # (cached per revision: SourceForge can take ten minutes to serve it)
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/oorexx-dl
+          key: oorexx-portable-${{ env.OOREXX_REV }}-windows.x86_64
       - name: ooRexx r${{ env.OOREXX_REV }} (portable)
         shell: pwsh
         run: |
-          $zip = Join-Path $env:RUNNER_TEMP 'oorexx.zip'
+          New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP 'oorexx-dl') | Out-Null
+          $zip = Join-Path $env:RUNNER_TEMP 'oorexx-dl\oorexx.zip'
           # curl, not Invoke-WebRequest: SourceForge gives a browser-like
           # client its download page instead of the file
-          curl.exe -sSfL --retry 3 -o $zip "$env:OOREXX_URL/oorexx-5.3.0-$env:OOREXX_REV.windows.x86_64-portable-release.zip"
-          if ($LASTEXITCODE) { exit 1 }
+          if (-not (Test-Path $zip)) {
+            curl.exe -sSfL --retry 3 -o $zip "$env:OOREXX_URL/oorexx-5.3.0-$env:OOREXX_REV.windows.x86_64-portable-release.zip"
+            if ($LASTEXITCODE) { Remove-Item -ErrorAction Ignore $zip; exit 1 }
+          }
           Expand-Archive $zip $env:RUNNER_TEMP
           Join-Path $env:RUNNER_TEMP "oorexx-5.3.0-$env:OOREXX_REV.windows.x86_64-portable-release\bin" |
             Out-File -Append -Encoding utf8 $env:GITHUB_PATH
