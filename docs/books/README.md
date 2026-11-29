@@ -36,14 +36,14 @@ Start menu.
 ```bash
 svn co https://svn.code.sf.net/p/oorexx/code-0/docs/trunk docSVN   # next to the clone
 # the Rexx Parser: the one that comes with ooRexx (parser.cls next to rexx);
-# no other copy on REXX_PATH (for DIAGRAMS=1 only, a copy of its repository
-# as rexx-parser, for bin/ebnf2svg.rex)
+# no other copy on REXX_PATH. DIAGRAMS=1 uses docSVN's
+# tools/RailRoadDiagrams/ebnf2svg.rex (docs r13713 or later)
 sudo apt install xsltproc docbook-xml docbook-xsl fop fonts-liberation
 oorexxnet/scripts/build-books.sh        # -> books/<book>.pdf, books/<book>-html/ (and .zip)
 rexx oorexxnet/docs/check-books.rex     # the examples (the bridge built first)
 ```
 
 `scripts/build-books.sh` explains its options (`BOOKS=`, `DIAGRAMS=1`,
-`DOCS_SVN=`, `REXX_PARSER=`, `OUT=`).
+`DOCS_SVN=`, `OUT=`).
 
 Licensed under the Apache License, Version 2.0.

@@ -15,14 +15,12 @@
 # Needs:
 #   DOCS_SVN    a checkout of ooRexx's docs/trunk (default $WORK/docSVN): its
 #               tools/bldoc_orx, its oorexx/en-US (the books' Common_Content)
-#               and, for DIAGRAMS=1, tools/RailRoadDiagrams (rr.war);
+#               and, for DIAGRAMS=1, tools/RailRoadDiagrams (ebnf2svg.rex,
+#               pure ooRexx; docs r13713 or later);
 #                 svn co https://svn.code.sf.net/p/oorexx/code-0/docs/trunk docSVN
 #               or only what the PDFs and HTML need (2 MB; the CI does this):
 #                 svn export .../docs/trunk/tools/bldoc_orx docSVN/tools/bldoc_orx
 #                 svn export .../docs/trunk/oorexx docSVN/oorexx
-#   REXX_PARSER for DIAGRAMS=1 only: a copy of the Rexx Parser's repository
-#               (default $WORK/rexx-parser), for its bin/ebnf2svg.rex, which
-#               ooRexx does not ship; it runs alone, and the books never see it
 #   rexx, xsltproc, the DocBook 4.5 DTD and the DocBook XSL stylesheets
 #   (Debian/Ubuntu: docbook-xml docbook-xsl), Apache FOP (fop) and Java;
 #   fonts-liberation for the fonts the stylesheets ask for.
@@ -37,7 +35,6 @@ set -euo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 WORK=${REXXNET_WORK:-$(cd "$REPO/.." && pwd)}
 DOCS_SVN=${DOCS_SVN:-$WORK/docSVN}
-REXX_PARSER=${REXX_PARSER:-$WORK/rexx-parser}
 OUT=${OUT:-$WORK/books}
 STAGE=${STAGE:-$WORK/books-build}
 BOOKS=${BOOKS:-"dotnetref dotnetcookbook"}
@@ -65,8 +62,7 @@ if [ "${DIAGRAMS:-0}" = 1 ]; then
   for ebnf in "$REPO"/docs/books/*/en-US/images/*.ebnf; do
     [ -f "$ebnf" ] || continue
     rm -f "$(dirname "$ebnf")"/*.svg
-    REXX_PATH="$RR${REXX_PATH:+:$REXX_PATH}" rexx "$REXX_PARSER/bin/ebnf2svg.rex" \
-      --rr "$RR/rr-1.67-java8/rr.war" "${ebnf%.ebnf}" >/dev/null
+    rexx "$RR/ebnf2svg.rex" "${ebnf%.ebnf}" >/dev/null
     echo "build-books.sh: diagrams of $(basename "$ebnf") regenerated"
   done
 fi
