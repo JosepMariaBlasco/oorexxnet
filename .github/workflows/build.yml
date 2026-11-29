@@ -90,11 +90,18 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
+      # (cached per revision, and retried on any error: SourceForge can be slow
+      # or cut a transfer off)
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/oorexx-dl
+          key: oorexx-portable-${{ env.OOREXX_REV }}-${{ matrix.oorexx }}
       - name: ooRexx r${{ env.OOREXX_REV }} (portable)
         run: |
-          curl -sSfL --retry 3 -o "$RUNNER_TEMP/oorexx.zip" \
+          mkdir -p "$RUNNER_TEMP/oorexx-dl"
+          test -f "$RUNNER_TEMP/oorexx-dl/oorexx.zip" || curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/oorexx-dl/oorexx.zip" \
             "$OOREXX_URL/oorexx-5.3.0-$OOREXX_REV.${{ matrix.oorexx }}-portable-release.zip"
-          unzip -q "$RUNNER_TEMP/oorexx.zip" -d "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/oorexx-dl/oorexx.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/oorexx-5.3.0-$OOREXX_REV.${{ matrix.oorexx }}-portable-release/bin" >> "$GITHUB_PATH"
       - run: rexx -v
       - name: Test suites
@@ -158,7 +165,7 @@ jobs:
           # curl, not Invoke-WebRequest: SourceForge gives a browser-like
           # client its download page instead of the file
           if (-not (Test-Path $zip)) {
-            curl.exe -sSfL --retry 3 -o $zip "$env:OOREXX_URL/oorexx-5.3.0-$env:OOREXX_REV.windows.x86_64-portable-release.zip"
+            curl.exe -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o $zip "$env:OOREXX_URL/oorexx-5.3.0-$env:OOREXX_REV.windows.x86_64-portable-release.zip"
             if ($LASTEXITCODE) { Remove-Item -ErrorAction Ignore $zip; exit 1 }
           }
           Expand-Archive $zip $env:RUNNER_TEMP
@@ -222,11 +229,18 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq subversion xsltproc docbook-xml docbook-xsl fop fonts-liberation zip >/dev/null
+      # (cached per revision, and retried on any error: SourceForge can be slow
+      # or cut a transfer off)
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/oorexx-dl
+          key: oorexx-deb-${{ env.OOREXX_REV }}-ubuntu2404.x86_64
       - name: ooRexx r${{ env.OOREXX_REV }} (.deb, with its Rexx Parser)
         run: |
-          curl -sSfL --retry 3 -o "$RUNNER_TEMP/oorexx.deb" \
+          mkdir -p "$RUNNER_TEMP/oorexx-dl"
+          test -f "$RUNNER_TEMP/oorexx-dl/oorexx.deb" || curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/oorexx-dl/oorexx.deb" \
             "https://downloads.sourceforge.net/project/oorexx/oorexx/5.3.0beta/oorexx-5.3.0-$OOREXX_REV.ubuntu2404.x86_64.deb"
-          sudo dpkg -i "$RUNNER_TEMP/oorexx.deb" >/dev/null && sudo ldconfig
+          sudo dpkg -i "$RUNNER_TEMP/oorexx-dl/oorexx.deb" >/dev/null && sudo ldconfig
           rexx -v | tee /dev/stderr | grep -q " r$OOREXX_REV$"
           test -f /usr/local/bin/parser.cls
       - name: ooRexx's documentation tools
@@ -263,11 +277,18 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
+      # (cached per revision, and retried on any error: SourceForge can be slow
+      # or cut a transfer off)
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/oorexx-dl
+          key: oorexx-portable-${{ env.OOREXX_REV }}-ubuntu2404.x86_64
       - name: ooRexx r${{ env.OOREXX_REV }} (portable)
         run: |
-          curl -sSfL --retry 3 -o "$RUNNER_TEMP/oorexx.zip" \
+          mkdir -p "$RUNNER_TEMP/oorexx-dl"
+          test -f "$RUNNER_TEMP/oorexx-dl/oorexx.zip" || curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/oorexx-dl/oorexx.zip" \
             "$OOREXX_URL/oorexx-5.3.0-$OOREXX_REV.ubuntu2404.x86_64-portable-release.zip"
-          unzip -q "$RUNNER_TEMP/oorexx.zip" -d "$RUNNER_TEMP"
+          unzip -q "$RUNNER_TEMP/oorexx-dl/oorexx.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/oorexx-5.3.0-$OOREXX_REV.ubuntu2404.x86_64-portable-release/bin" >> "$GITHUB_PATH"
       - uses: actions/download-artifact@v7
         with:
@@ -326,12 +347,19 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
+      # (cached per revision, and retried on any error: SourceForge can be slow
+      # or cut a transfer off)
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/oorexx-dl
+          key: oorexx-portable-${{ env.OOREXX_REV }}-${{ matrix.oorexx }}
       - name: ooRexx r${{ env.OOREXX_REV }} (portable)
         run: |                            # (7z where there is no unzip: Windows' Git Bash)
-          curl -sSfL --retry 3 -o "$RUNNER_TEMP/oorexx.zip" \
+          mkdir -p "$RUNNER_TEMP/oorexx-dl"
+          test -f "$RUNNER_TEMP/oorexx-dl/oorexx.zip" || curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/oorexx-dl/oorexx.zip" \
             "$OOREXX_URL/oorexx-5.3.0-$OOREXX_REV.${{ matrix.oorexx }}-portable-release.zip"
-          if command -v unzip >/dev/null; then unzip -q "$RUNNER_TEMP/oorexx.zip" -d "$RUNNER_TEMP"
-          else 7z x -y -o"$RUNNER_TEMP" "$RUNNER_TEMP/oorexx.zip" >/dev/null; fi
+          if command -v unzip >/dev/null; then unzip -q "$RUNNER_TEMP/oorexx-dl/oorexx.zip" -d "$RUNNER_TEMP"
+          else 7z x -y -o"$RUNNER_TEMP" "$RUNNER_TEMP/oorexx-dl/oorexx.zip" >/dev/null; fi
           echo "$RUNNER_TEMP/oorexx-5.3.0-$OOREXX_REV.${{ matrix.oorexx }}-portable-release/bin" >> "$GITHUB_PATH"
       - uses: actions/download-artifact@v7
         with:
@@ -385,11 +413,21 @@ jobs:
         with:
           name: installer
           path: ${{ runner.temp }}/dist/*.exe
+      # (cached per revision, and retried on any error: SourceForge can be slow
+      # or cut a transfer off)
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/oorexx-dl
+          key: oorexx-installer-${{ env.OOREXX_REV }}-windows.x86_64
       - name: ooRexx r${{ env.OOREXX_REV }} (its installer, silent)
         shell: pwsh
         run: |
-          $exe = "$env:RUNNER_TEMP\oorexx-setup.exe"
-          curl.exe -sSfL --retry 3 -o $exe "https://downloads.sourceforge.net/project/oorexx/oorexx/5.3.0beta/oorexx-5.3.0-$env:OOREXX_REV.windows.x86_64.exe"
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\oorexx-dl" | Out-Null
+          $exe = "$env:RUNNER_TEMP\oorexx-dl\oorexx-setup.exe"
+          if (-not (Test-Path $exe)) {
+            curl.exe -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o $exe "https://downloads.sourceforge.net/project/oorexx/oorexx/5.3.0beta/oorexx-5.3.0-$env:OOREXX_REV.windows.x86_64.exe"
+            if ($LASTEXITCODE) { Remove-Item -ErrorAction Ignore $exe; exit 1 }
+          }
           # not Start-Process -Wait: it waits for the descendants too, and
           # rexx.exe leaves ooRexx's rxapi.exe running
           $p = Start-Process $exe -ArgumentList '/S' -PassThru
