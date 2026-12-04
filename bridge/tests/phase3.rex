@@ -196,7 +196,7 @@ call ok "... the exception, additional[2]", code('address calc "throw"', 2), "Sy
 call ok "a Rexx error: itself", code('address calc "divide"'), "42.3"
 o = .array~new; address calc "lines" with output using (o)
 call ok "WITH OUTPUT (caller~output)", o~makeString("l", ","), "one,two"
-call ok "WITHOUT it: caller~output is SYNTAX 98.900, as ooRexx's", code('address calc "lines"'), "98.900"
+call ok "WITHOUT it: caller~output is SYNTAX 98.955, as ooRexx's (#2203)", code('address calc "lines"'), "98.955"
 do
   address calc "error"
   call ok "caller~raiseError: ERROR", "none", "ERROR"

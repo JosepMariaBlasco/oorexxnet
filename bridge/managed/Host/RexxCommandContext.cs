@@ -81,7 +81,7 @@ public sealed class RexxCommandContext
 
     /// INPUT, OUTPUT, ERROR: the WITH redirection as streams (a .CommandInput,
     /// a .CommandOutput: Send("LINEIN"), Send("LINEOUT", line)...); without
-    /// that redirection, SYNTAX 98.900. The console is Console.Out and
+    /// that redirection, SYNTAX 98.955. The console is Console.Out and
     /// Console.Error.
     public RexxObject Input => Keep(Context.Send("INPUT"));
     public RexxObject Output => Keep(Context.Send("OUTPUT"));

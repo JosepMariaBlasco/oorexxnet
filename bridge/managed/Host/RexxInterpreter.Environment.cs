@@ -130,7 +130,7 @@ public sealed partial class RexxInterpreter
         ArgumentException.ThrowIfNullOrEmpty(name);
         if (disposed) throw new ObjectDisposedException(nameof(RexxInterpreter));
         try { return CommandRoutines().Deregister.Call(name)!; }
-        catch (RexxException e) when (e.Code == "93.900")
+        catch (RexxException e) when (e.Code == "98.956")             // (ooRexx r13795, #2203; 93.900 before)
         {
             throw new InvalidOperationException($"there is no command environment {name} to remove", e);
         }

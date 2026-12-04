@@ -512,8 +512,8 @@ static partial class Program
         string notRedirected;
         try { notRedirected = rexx.Run("address sort 'x'; return rc")!.ToString()!; }
         finally { Console.SetOut(console); }
-        Ok("... not redirected: Output is SYNTAX 98.900, the console the handler's", $"{notRedirected}|{cout.ToString().Trim()}",
-                                         "no output: 98.900|to the console");
+        Ok("... not redirected: Output is SYNTAX 98.955 (#2203), the console the handler's", $"{notRedirected}|{cout.ToString().Trim()}",
+                                         "no output: 98.955|to the console");
         rexx.AddCommandEnvironment("CAT", (c, ctx) =>
         {
             var text = new List<string>();

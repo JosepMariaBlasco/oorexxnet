@@ -35,7 +35,7 @@ internal static unsafe class Native
 {
     public const ushort REXX_VALUE_CSTRING = 15, REXX_VALUE_POINTER = 16;
     public const long InstanceInterfaceVersion = 101, ThreadInterfaceVersion = 105;   // ThrowObject: ooRexx 5.3.0 r13568 or later
-    public const int MinimumRevision = 13704;             // the bridge's minimum (also install.rex's), the family's revision
+    public const int MinimumRevision = 13807;             // the bridge's minimum (also install.rex's), the family's revision
 
     static Native()
     {

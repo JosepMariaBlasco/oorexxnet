@@ -2,7 +2,9 @@
 # NuGet package with the native library of all three, and the binary zip
 # (rexxnet-*.zip: all three, with install.rex), which it then installs and
 # checks on each of them. ooRexx comes from its portable builds on SourceForge, pinned to one
-# revision: the bridge needs at least r13704 (the family's base, 29/11/2026: the
+# revision: the bridge needs at least r13807 (the family's base, 4/12/2026:
+# #2203, every error of ooRexx's with its own message: .CommandHandler's
+# 98.955, 98.956; earlier r13704, 29/11/2026: the
 # Rexx Parser inside ooRexx, RFE #878, which the books are highlighted with;
 # thread interface 105 for ThrowObject; RFE #892; #2181-#2194, #1743; earlier
 # r13564: THROW in r13541,
@@ -60,7 +62,7 @@ on:
   workflow_dispatch:
 
 env:
-  OOREXX_REV: "13704"                 # SourceForge's builds: every job, and the sessions (scripts/setup-env.sh)
+  OOREXX_REV: "13807"                 # SourceForge's builds: every job, and the sessions (scripts/setup-env.sh)
   OOREXX_URL: https://downloads.sourceforge.net/project/oorexx/oorexx/5.3.0beta/portable
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "1"

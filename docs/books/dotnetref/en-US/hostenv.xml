@@ -102,7 +102,7 @@ that name, with what ooRexx says of it: a variable with no value gives its
 name, as in Rexx; <methodname>Input</methodname>,
 <methodname>Output</methodname> and <methodname>Error</methodname> exist
 only with that <literal>ADDRESS ... WITH</literal> redirection (without it,
-SYNTAX 98.900; the console is <literal>Console.Out</literal>), and are
+SYNTAX 98.955; the console is <literal>Console.Out</literal>), and are
 written and read with the stream methods
 (<computeroutput>Output.Send("LINEOUT", line)</computeroutput>,
 <computeroutput>Input.Send("LINEIN")</computeroutput>); one condition per
