@@ -335,7 +335,8 @@ jobs:
         with:
           name: installer
           path: ${{ runner.temp }}/dist/*.exe
-      # ooRexx's own installer (its CMake target nsis_installer), built from
+      # ooRexx's own installer (its CMake target nsis_template_installer, with
+      # its own NSIS from build-utilities, as its builds are made), built from
       # the run's trunk sources and cached per revision. The target wants
       # ooRexx's PDFs (DOC_SOURCE_DIR): placeholders here, enough for a test
       # of our installer beside it (ooRexx's Start menu entries to them exist,
@@ -357,14 +358,18 @@ jobs:
         run: |
           REV=${{ needs.oorexx-src.outputs.rev }}
           T=$(cygpath -u "$RUNNER_TEMP"); cd "$T/oorexx-src" && tar -xzf oorexx-src.tar.gz
-          export PATH="/c/Program Files (x86)/NSIS:$PATH"
+          # ooRexx's own NSIS (long strings, its plugins) and its plugin ooRexxProcess
+          7z x -y -onsis nsis/Nsis_longStrings.zip >/dev/null
+          7z x -y -onsis/utils nsis/ooRexx-build-utils.zip >/dev/null
+          cp "$(find nsis/utils -iname ooRexxProcess.dll | head -1)" nsis/Nsis_longStrings/Plugins/
+          MAKENSIS=$(cygpath -m "$PWD/nsis/Nsis_longStrings/makensis.exe")
           mkdir -p docs
           for f in $(grep -o 'DOC_SOURCE_DIR}/[A-Za-z0-9_]*[.]pdf' src/CMakeLists.txt | sort -u | sed 's|.*/||'); do
             printf '%%PDF-1.4\n%% placeholder (ooRexx/.NET CI): %s\n' "$f" > "docs/$f"
           done
           ls docs
           cmake -S src -B bld -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_DOCS=OFF -DORX_BLD_LVL="$REV" \
-                -DDOC_SOURCE_DIR="$(cygpath -m "$PWD/docs")" > cmake.log 2>&1 || { tail -40 cmake.log; exit 1; }
+                -DDOC_SOURCE_DIR="$(cygpath -m "$PWD/docs")" -DNSIS_EXECUTABLE="$MAKENSIS" > cmake.log 2>&1 || { tail -40 cmake.log; exit 1; }
           cmake --build bld > build.log 2>&1 || { tail -80 build.log; exit 1; }
           cmake --build bld --target nsis_template_installer > nsis.log 2>&1 || { tail -60 nsis.log; exit 1; }   # (as ooRexx's builds; nsis_installer's cpack.nsi is stale)
           mkdir -p "$T/oorexx-installer"

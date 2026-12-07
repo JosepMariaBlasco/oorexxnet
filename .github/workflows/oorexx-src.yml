@@ -37,7 +37,14 @@ jobs:
           D=$RUNNER_TEMP/oorexx-src; mkdir -p "$D"
           try svn export -q --force -r "$REV" "$U" "$D/src"
           echo "$REV" > "$D/rev.txt"
-          tar -C "$D" -czf "$D/oorexx-src.tar.gz" src rev.txt
+          # the NSIS that ooRexx's Windows installer is built with (its own,
+          # with long strings and the plugins the installer script calls,
+          # LockedList among them) and its plugin ooRexxProcess: build-utilities
+          B=https://svn.code.sf.net/p/oorexx/code-0/build-utilities/trunk/platform/windows/wintools1.2.0
+          mkdir -p "$D/nsis"
+          try svn export -q --force "$B/Nsis_longStrings.zip" "$D/nsis/Nsis_longStrings.zip"
+          try svn export -q --force "$B/ooRexx-build-utils-1.2.0-windows.zip" "$D/nsis/ooRexx-build-utils.zip"
+          tar -C "$D" -czf "$D/oorexx-src.tar.gz" src rev.txt nsis
           echo "rev=$REV" >> "$GITHUB_OUTPUT"
           echo "ooRexx: main/trunk **r$REV**, built from SVN" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
