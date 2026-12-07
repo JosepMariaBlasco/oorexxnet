@@ -1,0 +1,49 @@
+# ooRexx's main/trunk from SVN, exported once per run for the jobs that
+# build it (.github/actions/oorexx): artifact oorexx-src (the sources and
+# rev.txt), output rev. The newest revision, or the one asked for
+# (oorexx-bridges, CONVENTIONS.md, "Which ooRexx": nothing pinned).
+name: oorexx-src
+
+on:
+  workflow_call:
+    inputs:
+      rev:
+        description: "A main/trunk revision (empty: the newest)"
+        type: string
+        required: false
+        default: ""
+    outputs:
+      rev:
+        description: The revision exported
+        value: ${{ jobs.export.outputs.rev }}
+
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      rev: ${{ steps.export.outputs.rev }}
+    steps:
+      - id: export
+        env:
+          WANT: ${{ inputs.rev }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq subversion >/dev/null
+          U=https://svn.code.sf.net/p/oorexx/code-0/main/trunk
+          try() { for n in 1 2 3 4 5; do "$@" && return 0; echo "attempt $n failed: $*" >&2; sleep $((n * 10)); done; return 1; }
+          if [ -n "$WANT" ]; then REV=$(try svn info -r "$WANT" --show-item last-changed-revision "$U")
+          else REV=$(try svn info --show-item last-changed-revision "$U"); fi
+          case "$REV" in ''|*[!0-9]*) echo "no revision: \"$REV\"" >&2; exit 1 ;; esac
+          D=$RUNNER_TEMP/oorexx-src; mkdir -p "$D"
+          try svn export -q --force -r "$REV" "$U" "$D/src"
+          echo "$REV" > "$D/rev.txt"
+          tar -C "$D" -czf "$D/oorexx-src.tar.gz" src rev.txt
+          echo "rev=$REV" >> "$GITHUB_OUTPUT"
+          echo "ooRexx: main/trunk **r$REV**, built from SVN" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: oorexx-src
+          path: |
+            ${{ runner.temp }}/oorexx-src/oorexx-src.tar.gz
+            ${{ runner.temp }}/oorexx-src/rev.txt
+          retention-days: 3

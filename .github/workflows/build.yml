@@ -1,58 +1,20 @@
 # Builds and tests the bridge on Linux, macOS and Windows, then makes the
 # NuGet package with the native library of all three, and the binary zip
 # (rexxnet-*.zip: all three, with install.rex), which it then installs and
-# checks on each of them. ooRexx comes from its portable builds on SourceForge, pinned to one
-# revision: the bridge needs at least r13807 (the family's base, 4/12/2026:
-# #2203, every error of ooRexx's with its own message: .CommandHandler's
-# 98.955, 98.956; earlier r13704, 29/11/2026: the
-# Rexx Parser inside ooRexx, RFE #878, which the books are highlighted with;
-# thread interface 105 for ThrowObject; RFE #892; #2181-#2194, #1743; earlier
-# r13564: THROW in r13541,
-# the Throw API in r13546, error 4.901 in r13550, ThrowObject in r13554, which a
-# thrown condition is passed on with, RaiseConditionObject always raising; #2179,
-# #2180; earlier r13532: FINALLY
-# clauses, RFE #31, in r13524, which net.cls, the tests and the checkers clean up
-# with; r13517, a CATCH clause's condition object kept alive; r13529, RAISE
-# SYNTAX in an internal routine reaches a CATCH around the CALL; #2174 in r13522,
-# RAISE ... RETURN's value is the condition object's RESULT; BEEP, DIRECTORY and
-# FILESPEC built in, RFE #890; CATCH clauses, RFE #31, in r13514, which net.cls
-# and the tests trap errors with; about forty fixes from r13379 to r13514, #2159 and #2150 among them for native code;
-# #1890 in
-# r13379; #2011 and #2014 in r13377, the stream functions check their
-# position and count; #2009 in r13375; #2137 and #2138 in r13371-r13374,
-# .OLEObject's error texts; #1317 in r13369; #2018 in r13367; #2084 in
-# r13365, a condition raised twice in one clause under CALL ON; #2136 in
-# r13363, built-in functions raise their own 40.xxx errors; #2134 in r13361;
-# #2075 in r13360; #2135 in
-# r13358, rxapi with an unwritable XDG_RUNTIME_DIR; #2115 in r13355, the
-# kernel lock no longer held while asking rxapi; #2109 in r13353, .OLEObject
-# events' out parameters and argument order; #2133 in r13350; #2107 in
-# r13348, Terminate after DetachThread; #2124's regression fixed in r13346, a halt asked for in native code belongs to its
-# Rexx caller again; #2132 in
-# r13344, a SYNTAX raised again safely; #2130 in r13339, RAISE ... RETURN's
-# value kept; #2108 in r13332, packages loaded from data kept; #2124 in
-# r13334, a halt on an ending frame no longer lost; RFE #883 in r13329,
-# RaiseConditionObject, which it raises Rexx conditions again with; #2129 in
-# r13326; #2123, non-SYNTAX
-# conditions through the API, in r13320; #2128 in r13322 and #2116 in r13324, crashes
-# after an error in native code; #2126 in r13317; RFE #882's
-# forwarding fix in r13294; RFE #882 in r13288, command
-# environments written in Rexx, .CommandHandler, which the bridge's command
-# environments are made with; #2122 in r13286, a heap corruption when
-# native code asks IsInstanceOf of a number while threads run Rexx; RFE #880,
-# .LogicalWrapper in r13278, the
-# class of the booleans that cross; ooRexx bugs #2111 and #2112,
-# command environments and threads, fixed in r13274 and r13275; #2114, a crash
-# in SELECT CASE, in r13270; #2106, slow calls on Linux, in r13267), and a
-# newer one is taken deliberately, after checking it.
-#
-# A tag vX.Y.Z[-suffix] (git tag v0.1.0-preview.1 && git push origin
-# v0.1.0-preview.1) also publishes: the package, with that version, to
-# nuget.org (trusted publishing: a policy on nuget.org for this repository
-# and build.yml; the secret NUGET_USER, the nuget.org user name), and a
-# GitHub release with the package
-# and the binary zip. Pushes to main publish nothing.
-name: build
+# checks on each of them. ooRexx is main/trunk at its newest revision, built
+# from SVN in every run (oorexx-bridges, CONVENTIONS.md, "Which ooRexx": the
+# user, 7/12/2026, while 5.3.0 is in alpha; nothing pinned, as SourceForge
+# keeps only its five newest builds): the job oorexx-src exports it once, so
+# that every job builds the same revision (.github/actions/oorexx: CMake,
+# cached per revision); a run started by hand can name a revision
+# (oorexx_rev). The run's summary names it. The bridge's minimum is the newest
+# revision it has been verified on (install.rex, the README, the Reference):
+# r13854 since 7/12/2026. Its history: r13807 (4/12/2026, #2203:
+# .CommandHandler's own error numbers 98.955, 98.956); r13704 (29/11/2026: the
+# Rexx Parser inside ooRexx, RFE #878; thread interface 105 for ThrowObject);
+# r13564 (21/11/2026: THROW, the Throw API, error 4.901, ThrowObject); r13532
+# (FINALLY clauses, RFE #31) and the fixes before it, in the Git log of this
+# file.
 
 on:
   push:
@@ -60,15 +22,26 @@ on:
     tags: ['v*']
   pull_request:
   workflow_dispatch:
+    inputs:
+      oorexx_rev:
+        description: "ooRexx main/trunk revision (empty: the newest)"
+        required: false
+        default: ""
 
 env:
-  OOREXX_REV: "13807"                 # SourceForge's builds: every job, and the sessions (scripts/setup-env.sh)
-  OOREXX_URL: https://downloads.sourceforge.net/project/oorexx/oorexx/5.3.0beta/portable
   DOTNET_CLI_TELEMETRY_OPTOUT: "1"
   DOTNET_NOLOGO: "1"
 
 jobs:
+  # main/trunk from SVN, once per run (the Windows runners have no svn):
+  # artifact oorexx-src, output rev
+  oorexx-src:
+    uses: ./.github/workflows/oorexx-src.yml
+    with:
+      rev: ${{ github.event.inputs.oorexx_rev }}
+
   unix:
+    needs: oorexx-src
     name: ${{ matrix.name }}
     strategy:
       fail-fast: false
@@ -76,11 +49,9 @@ jobs:
         include:
           - name: linux-x64
             os: ubuntu-24.04
-            oorexx: ubuntu2404.x86_64
             native: librexxnet.so
           - name: osx-arm64
             os: macos-15                  # (macos-14 retired 02/11/2026)
-            oorexx: macos.arm64.x86_64
             native: librexxnet.dylib
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20                   # a hang fails here, not after 6 hours
@@ -92,19 +63,10 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
-      # (cached per revision, and retried on any error: SourceForge can be slow
-      # or cut a transfer off)
-      - uses: actions/cache@v4
+      - id: oorexx
+        uses: ./.github/actions/oorexx
         with:
-          path: ${{ runner.temp }}/oorexx-dl
-          key: oorexx-portable-${{ env.OOREXX_REV }}-${{ matrix.oorexx }}
-      - name: ooRexx r${{ env.OOREXX_REV }} (portable)
-        run: |
-          mkdir -p "$RUNNER_TEMP/oorexx-dl"
-          test -f "$RUNNER_TEMP/oorexx-dl/oorexx.zip" || curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/oorexx-dl/oorexx.zip" \
-            "$OOREXX_URL/oorexx-5.3.0-$OOREXX_REV.${{ matrix.oorexx }}-portable-release.zip"
-          unzip -q "$RUNNER_TEMP/oorexx-dl/oorexx.zip" -d "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/oorexx-5.3.0-$OOREXX_REV.${{ matrix.oorexx }}-portable-release/bin" >> "$GITHUB_PATH"
+          rev: ${{ needs.oorexx-src.outputs.rev }}
       - run: rexx -v
       - name: Test suites
         run: bridge/tests/run.sh
@@ -144,6 +106,7 @@ jobs:
           path: ${{ env.REXXNET_BUILD }}/rexxnet/${{ matrix.native }}
 
   windows:
+    needs: oorexx-src
     name: win-x64
     runs-on: windows-2022
     timeout-minutes: 20                   # a hang fails here, not after 6 hours
@@ -154,25 +117,10 @@ jobs:
           dotnet-version: |
             8.0.x
             10.0.x
-      # (cached per revision: SourceForge can take ten minutes to serve it)
-      - uses: actions/cache@v4
+      - id: oorexx
+        uses: ./.github/actions/oorexx
         with:
-          path: ${{ runner.temp }}/oorexx-dl
-          key: oorexx-portable-${{ env.OOREXX_REV }}-windows.x86_64
-      - name: ooRexx r${{ env.OOREXX_REV }} (portable)
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP 'oorexx-dl') | Out-Null
-          $zip = Join-Path $env:RUNNER_TEMP 'oorexx-dl\oorexx.zip'
-          # curl, not Invoke-WebRequest: SourceForge gives a browser-like
-          # client its download page instead of the file
-          if (-not (Test-Path $zip)) {
-            curl.exe -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o $zip "$env:OOREXX_URL/oorexx-5.3.0-$env:OOREXX_REV.windows.x86_64-portable-release.zip"
-            if ($LASTEXITCODE) { Remove-Item -ErrorAction Ignore $zip; exit 1 }
-          }
-          Expand-Archive $zip $env:RUNNER_TEMP
-          Join-Path $env:RUNNER_TEMP "oorexx-5.3.0-$env:OOREXX_REV.windows.x86_64-portable-release\bin" |
-            Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          rev: ${{ needs.oorexx-src.outputs.rev }}
       - run: rexx -v
       - name: Test suites
         shell: pwsh
@@ -221,6 +169,7 @@ jobs:
   # (never another copy: oorexx-bridges, CONVENTIONS.md): artifact books.
   # (Their examples are run by the jobs above: docs/check-books.rex.)
   books:
+    needs: oorexx-src
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -231,20 +180,10 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq subversion xsltproc docbook-xml docbook-xsl fop fonts-liberation zip >/dev/null
-      # (cached per revision, and retried on any error: SourceForge can be slow
-      # or cut a transfer off)
-      - uses: actions/cache@v4
+      - id: oorexx
+        uses: ./.github/actions/oorexx
         with:
-          path: ${{ runner.temp }}/oorexx-dl
-          key: oorexx-deb-${{ env.OOREXX_REV }}-ubuntu2404.x86_64
-      - name: ooRexx r${{ env.OOREXX_REV }} (.deb, with its Rexx Parser)
-        run: |
-          mkdir -p "$RUNNER_TEMP/oorexx-dl"
-          test -f "$RUNNER_TEMP/oorexx-dl/oorexx.deb" || curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/oorexx-dl/oorexx.deb" \
-            "https://downloads.sourceforge.net/project/oorexx/oorexx/5.3.0beta/oorexx-5.3.0-$OOREXX_REV.ubuntu2404.x86_64.deb"
-          sudo dpkg -i "$RUNNER_TEMP/oorexx-dl/oorexx.deb" >/dev/null && sudo ldconfig
-          rexx -v | tee /dev/stderr | grep -q " r$OOREXX_REV$"
-          test -f /usr/local/bin/parser.cls
+          rev: ${{ needs.oorexx-src.outputs.rev }}
       - name: ooRexx's documentation tools
         run: |
           U=https://svn.code.sf.net/p/oorexx/code-0/docs/trunk
@@ -270,7 +209,7 @@ jobs:
             ${{ runner.temp }}/books-build/bldoc/log_files
 
   nuget:
-    needs: [unix, windows]
+    needs: [oorexx-src, unix, windows]
     runs-on: ubuntu-24.04
     timeout-minutes: 20                   # a hang fails here, not after 6 hours
     steps:
@@ -279,19 +218,10 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
-      # (cached per revision, and retried on any error: SourceForge can be slow
-      # or cut a transfer off)
-      - uses: actions/cache@v4
+      - id: oorexx
+        uses: ./.github/actions/oorexx
         with:
-          path: ${{ runner.temp }}/oorexx-dl
-          key: oorexx-portable-${{ env.OOREXX_REV }}-ubuntu2404.x86_64
-      - name: ooRexx r${{ env.OOREXX_REV }} (portable)
-        run: |
-          mkdir -p "$RUNNER_TEMP/oorexx-dl"
-          test -f "$RUNNER_TEMP/oorexx-dl/oorexx.zip" || curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/oorexx-dl/oorexx.zip" \
-            "$OOREXX_URL/oorexx-5.3.0-$OOREXX_REV.ubuntu2404.x86_64-portable-release.zip"
-          unzip -q "$RUNNER_TEMP/oorexx-dl/oorexx.zip" -d "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/oorexx-5.3.0-$OOREXX_REV.ubuntu2404.x86_64-portable-release/bin" >> "$GITHUB_PATH"
+          rev: ${{ needs.oorexx-src.outputs.rev }}
       - uses: actions/download-artifact@v7
         with:
           pattern: native-*
@@ -325,7 +255,7 @@ jobs:
   # (portable: no administrator), a sample run from elsewhere with no
   # variables, its status, uninstalled.
   install:
-    needs: nuget
+    needs: [oorexx-src, nuget]
     name: install (${{ matrix.name }})
     strategy:
       fail-fast: false
@@ -333,36 +263,24 @@ jobs:
         include:
           - name: linux-x64
             os: ubuntu-24.04
-            oorexx: ubuntu2404.x86_64
           - name: osx-arm64
             os: macos-15                  # (macos-14 retired 02/11/2026)
-            oorexx: macos.arm64.x86_64
           - name: win-x64
             os: windows-2022
-            oorexx: windows.x86_64
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     defaults:
       run:
         shell: bash
     steps:
+      - uses: actions/checkout@v6         # (for .github/actions/oorexx)
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
-      # (cached per revision, and retried on any error: SourceForge can be slow
-      # or cut a transfer off)
-      - uses: actions/cache@v4
+      - id: oorexx
+        uses: ./.github/actions/oorexx
         with:
-          path: ${{ runner.temp }}/oorexx-dl
-          key: oorexx-portable-${{ env.OOREXX_REV }}-${{ matrix.oorexx }}
-      - name: ooRexx r${{ env.OOREXX_REV }} (portable)
-        run: |                            # (7z where there is no unzip: Windows' Git Bash)
-          mkdir -p "$RUNNER_TEMP/oorexx-dl"
-          test -f "$RUNNER_TEMP/oorexx-dl/oorexx.zip" || curl -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o "$RUNNER_TEMP/oorexx-dl/oorexx.zip" \
-            "$OOREXX_URL/oorexx-5.3.0-$OOREXX_REV.${{ matrix.oorexx }}-portable-release.zip"
-          if command -v unzip >/dev/null; then unzip -q "$RUNNER_TEMP/oorexx-dl/oorexx.zip" -d "$RUNNER_TEMP"
-          else 7z x -y -o"$RUNNER_TEMP" "$RUNNER_TEMP/oorexx-dl/oorexx.zip" >/dev/null; fi
-          echo "$RUNNER_TEMP/oorexx-5.3.0-$OOREXX_REV.${{ matrix.oorexx }}-portable-release/bin" >> "$GITHUB_PATH"
+          rev: ${{ needs.oorexx-src.outputs.rev }}
       - uses: actions/download-artifact@v7
         with:
           name: binaries
@@ -374,7 +292,9 @@ jobs:
           cd rexxnet
           rexx install
           cd "$RUNNER_TEMP"
-          samples="$RUNNER_TEMP/oorexx-5.3.0-$OOREXX_REV.${{ matrix.oorexx }}-portable-release/samples/dotnet"
+          samples=$(rexx oorexxnet-uninstall status | sed -n 's/^ *dir *\(.*samples.dotnet\)$/\1/p' | head -1)
+          [ -n "$samples" ] || samples=$(find "$REXX_HOME" -type d -path '*samples/dotnet' | head -1)
+          echo "samples: $samples"; test -d "$samples"
           rexx "$samples/rexx/01-basics.rex"
           rexx oorexxnet-uninstall status
           rexx oorexxnet-uninstall
@@ -385,7 +305,7 @@ jobs:
   # its own installer, ours silently, a sample from elsewhere with no
   # variables, the shortcuts and the entry in Settings > Apps, its uninstaller
   windows-installer:
-    needs: [nuget, books]
+    needs: [oorexx-src, nuget, books]
     runs-on: windows-2022
     timeout-minutes: 20
     defaults:
@@ -415,21 +335,44 @@ jobs:
         with:
           name: installer
           path: ${{ runner.temp }}/dist/*.exe
-      # (cached per revision, and retried on any error: SourceForge can be slow
-      # or cut a transfer off)
-      - uses: actions/cache@v4
+      # ooRexx's own installer (its CMake target nsis_installer), built from
+      # the run's trunk sources and cached per revision. The target wants
+      # ooRexx's PDFs (DOC_SOURCE_DIR): placeholders here, enough for a test
+      # of our installer beside it (ooRexx's Start menu entries to them exist,
+      # their contents are not looked at).
+      - id: oorexx-installer-cache
+        uses: actions/cache@v4
         with:
-          path: ${{ runner.temp }}/oorexx-dl
-          key: oorexx-installer-${{ env.OOREXX_REV }}-windows.x86_64
-      - name: ooRexx r${{ env.OOREXX_REV }} (its installer, silent)
+          path: ${{ runner.temp }}/oorexx-installer
+          key: oorexx-installer-r${{ needs.oorexx-src.outputs.rev }}
+      - if: steps.oorexx-installer-cache.outputs.cache-hit != 'true'
+        uses: actions/download-artifact@v7
+        with:
+          name: oorexx-src
+          path: ${{ runner.temp }}/oorexx-src
+      - if: steps.oorexx-installer-cache.outputs.cache-hit != 'true'
+        uses: ilammy/msvc-dev-cmd@v1
+      - if: steps.oorexx-installer-cache.outputs.cache-hit != 'true'
+        name: ooRexx trunk r${{ needs.oorexx-src.outputs.rev }}'s installer
+        run: |
+          REV=${{ needs.oorexx-src.outputs.rev }}
+          T=$(cygpath -u "$RUNNER_TEMP"); cd "$T/oorexx-src" && tar -xzf oorexx-src.tar.gz
+          export PATH="/c/Program Files (x86)/NSIS:$PATH"
+          mkdir -p docs
+          for f in $(grep -o 'DOC_SOURCE_DIR}/[A-Za-z0-9_]*[.]pdf' src/CMakeLists.txt | sort -u | sed 's|.*/||'); do
+            printf '%%PDF-1.4\n%% placeholder (ooRexx/.NET CI): %s\n' "$f" > "docs/$f"
+          done
+          ls docs
+          cmake -S src -B bld -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_DOCS=OFF -DORX_BLD_LVL="$REV" \
+                -DDOC_SOURCE_DIR="$(cygpath -m "$PWD/docs")" > cmake.log 2>&1 || { tail -40 cmake.log; exit 1; }
+          cmake --build bld > build.log 2>&1 || { tail -80 build.log; exit 1; }
+          cmake --build bld --target nsis_installer > nsis.log 2>&1 || { tail -60 nsis.log; exit 1; }
+          mkdir -p "$T/oorexx-installer"
+          cp bld/ooRexx-*.exe "$T/oorexx-installer/oorexx-setup.exe"
+      - name: ooRexx trunk r${{ needs.oorexx-src.outputs.rev }} (its installer, silent)
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\oorexx-dl" | Out-Null
-          $exe = "$env:RUNNER_TEMP\oorexx-dl\oorexx-setup.exe"
-          if (-not (Test-Path $exe)) {
-            curl.exe -sSfL --retry 5 --retry-all-errors --retry-delay 10 -o $exe "https://downloads.sourceforge.net/project/oorexx/oorexx/5.3.0beta/oorexx-5.3.0-$env:OOREXX_REV.windows.x86_64.exe"
-            if ($LASTEXITCODE) { Remove-Item -ErrorAction Ignore $exe; exit 1 }
-          }
+          $exe = "$env:RUNNER_TEMP\oorexx-installer\oorexx-setup.exe"
           # not Start-Process -Wait: it waits for the descendants too, and
           # rexx.exe leaves ooRexx's rxapi.exe running
           $p = Start-Process $exe -ArgumentList '/S' -PassThru

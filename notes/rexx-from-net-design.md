@@ -766,8 +766,9 @@ object's `THROWN` is `.true` (compared with `.true`: an object made by hand
 may have none), else `RaiseConditionObject`. Since r13568 thread interface
 **105** says that `ThrowObject` is there (104 was r13329-r13553, with
 `RaiseConditionObject` only), and the bridge checks it: the host's
-`Create` asks for 105 (and for the minimum revision, the family's, r13807
-since 4/12/2026, r13704 from 29/11; r13564 from 21/11, when it was checked by revision
+`Create` asks for 105 (and for the minimum revision, the newest trunk it
+has been verified on, r13854 since 7/12/2026; the family's r13807 from
+4/12, r13704 from 29/11; r13564 from 21/11, when it was checked by revision
 alone), rexxnet for 105 before it calls `ThrowObject`. Measured on
 r13564: with `RaiseConditionObject` alone the thrown tests fail (`THROWN`
 0, stopped one level up: 12 of them); with the switch, every suite passes.

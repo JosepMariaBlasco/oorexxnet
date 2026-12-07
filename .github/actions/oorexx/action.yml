@@ -1,0 +1,80 @@
+# ooRexx's main/trunk, built from the sources that the job oorexx-src
+# exported from SVN (artifact oorexx-src), installed in a prefix and put on
+# the PATH. Cached per revision and system, so that a job builds it once
+# (about two minutes) and reruns take it from the cache.
+#
+# The family's rule (oorexx-bridges, CONVENTIONS.md, "Which ooRexx", the
+# user, 7/12/2026): trunk at its newest revision, built from SVN, nothing
+# pinned. An export is not a working copy, so the revision goes to CMake
+# (-DORX_BLD_LVL): without it the build is r0, and the Rexx Parser that
+# comes with ooRexx refuses to load.
+#
+# Layouts: Linux and macOS PREFIX/bin, lib, include, share/ooRexx/samples;
+# Windows flat (rexx.exe, the .cls files and samples\ in PREFIX, the
+# headers and .lib files in PREFIX\api), as ooRexx's own installer.
+name: ooRexx trunk
+description: Build ooRexx's main/trunk from the job oorexx-src's sources and put it on the PATH
+inputs:
+  rev:
+    description: The revision (the job oorexx-src's output rev)
+    required: true
+  prefix:
+    description: Where to install it
+    required: false
+    default: ''
+outputs:
+  prefix:
+    description: Where it is installed
+    value: ${{ steps.where.outputs.prefix }}
+runs:
+  using: composite
+  steps:
+    - id: where
+      shell: bash
+      run: |
+        p="${{ inputs.prefix }}"
+        [ -n "$p" ] || p="$RUNNER_TEMP/oorexx"
+        [ "$RUNNER_OS" != Windows ] || p=$(cygpath -m "$p")
+        echo "prefix=$p" >> "$GITHUB_OUTPUT"
+    - id: cache
+      uses: actions/cache@v4
+      with:
+        path: ${{ steps.where.outputs.prefix }}
+        key: oorexx-trunk-r${{ inputs.rev }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.github/actions/oorexx/action.yml') }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      uses: actions/download-artifact@v7
+      with:
+        name: oorexx-src
+        path: ${{ runner.temp }}/oorexx-src
+    - if: steps.cache.outputs.cache-hit != 'true' && runner.os == 'Windows'
+      uses: ilammy/msvc-dev-cmd@v1
+    - if: steps.cache.outputs.cache-hit != 'true'
+      name: Build and install ooRexx trunk r${{ inputs.rev }}
+      shell: bash
+      run: |
+        T=$RUNNER_TEMP; [ "$RUNNER_OS" != Windows ] || T=$(cygpath -u "$RUNNER_TEMP")
+        cd "$T/oorexx-src" && tar -xzf oorexx-src.tar.gz
+        test "$(cat rev.txt)" = "${{ inputs.rev }}"
+        if [ "$RUNNER_OS" = Windows ]; then
+          GEN=(-G Ninja); JOBS=()
+        else
+          GEN=(); JOBS=(-j "$(getconf _NPROCESSORS_ONLN 2>/dev/null || sysctl -n hw.ncpu)")
+        fi
+        cmake -S src -B bld "${GEN[@]}" -DCMAKE_BUILD_TYPE=Release -DBUILD_DOCS=OFF \
+              -DORX_BLD_LVL="${{ inputs.rev }}" -DCMAKE_INSTALL_PREFIX="${{ steps.where.outputs.prefix }}" > cmake.log 2>&1 \
+          || { tail -40 cmake.log; exit 1; }
+        cmake --build bld "${JOBS[@]}" > build.log 2>&1 || { tail -80 build.log; exit 1; }
+        cmake --install bld > install.log 2>&1 || { tail -40 install.log; exit 1; }
+    - name: ooRexx on the PATH
+      shell: bash
+      run: |
+        p="${{ steps.where.outputs.prefix }}"
+        if [ "$RUNNER_OS" = Windows ]; then
+          echo "$(cygpath -w "$p")" >> "$GITHUB_PATH"; R="$p/rexx.exe"
+        else
+          echo "$p/bin" >> "$GITHUB_PATH"; R="$p/bin/rexx"
+          echo "LD_LIBRARY_PATH=$p/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" >> "$GITHUB_ENV"
+        fi
+        echo "REXX_HOME=$p" >> "$GITHUB_ENV"
+        LD_LIBRARY_PATH="$p/lib" "$R" -v | head -1
+        "$R" -v | head -1 | grep -q " r${{ inputs.rev }}$"
