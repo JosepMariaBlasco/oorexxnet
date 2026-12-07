@@ -802,7 +802,7 @@ static void haltBack(RexxThreadContext *c)
 // thrown (THROWN .true; RFE #31), else raised. Since ooRexx r13554
 // RaiseConditionObject always raises (one level, THROWN .false) and
 // ThrowObject throws (thread interface 105, r13568; the bridge's minimum,
-// r13854, has it). A rexxnet loaded by an older ooRexx (below the minimum:
+// r13857, has it). A rexxnet loaded by an older ooRexx (below the minimum:
 // not installed by install.rex) raises as before.
 static void raiseOrThrow(RexxThreadContext *c, RexxDirectoryObject k)
 {
@@ -841,7 +841,7 @@ static int raiseHeld(RexxThreadContext *c, int id, RexxObjectPtr *answer)
     if (halt) haltBack(c);
     else if (c->functions->interfaceVersion < THREAD_INTERFACE_VERSION_5_3_0)       // (an ooRexx older than the minimum: no such entry)
         c->RaiseException1(Rexx_Error_Execution_user_defined,
-            c->String("ooRexx/.NET needs ooRexx 5.3.0 r13854 or later to raise a Rexx condition again"));
+            c->String("ooRexx/.NET needs ooRexx 5.3.0 r13857 or later to raise a Rexx condition again"));
     else
     {
         raiseOrThrow(c, (RexxDirectoryObject)k.object);

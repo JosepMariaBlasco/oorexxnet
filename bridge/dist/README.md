@@ -10,8 +10,8 @@ yours. Nothing needs to be compiled.
 
 ## What you need
 
-- **ooRexx 5.3.0 r13854 or later, 64-bit** (a trunk build until 5.3.0 is
-  released), with `rexx -v` working in a terminal. r13854 is the newest
+- **ooRexx 5.3.0 r13857 or later, 64-bit** (a trunk build until 5.3.0 is
+  released), with `rexx -v` working in a terminal. r13857 is the newest
   trunk revision the bridge has been verified on (its CI builds the newest
   one from SVN in every run); from r13795 `.CommandHandler`'s errors have
   numbers of their own (#2203), which the bridge expects; from r13568 thread interface 105, which

@@ -9,7 +9,7 @@
 # cached per revision); a run started by hand can name a revision
 # (oorexx_rev). The run's summary names it. The bridge's minimum is the newest
 # revision it has been verified on (install.rex, the README, the Reference):
-# r13854 since 7/12/2026. Its history: r13807 (4/12/2026, #2203:
+# r13857 since 7/12/2026. Its history: r13807 (4/12/2026, #2203:
 # .CommandHandler's own error numbers 98.955, 98.956); r13704 (29/11/2026: the
 # Rexx Parser inside ooRexx, RFE #878; thread interface 105 for ThrowObject);
 # r13564 (21/11/2026: THROW, the Throw API, error 4.901, ThrowObject); r13532
