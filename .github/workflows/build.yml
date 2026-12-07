@@ -366,9 +366,9 @@ jobs:
           cmake -S src -B bld -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_DOCS=OFF -DORX_BLD_LVL="$REV" \
                 -DDOC_SOURCE_DIR="$(cygpath -m "$PWD/docs")" > cmake.log 2>&1 || { tail -40 cmake.log; exit 1; }
           cmake --build bld > build.log 2>&1 || { tail -80 build.log; exit 1; }
-          cmake --build bld --target nsis_installer > nsis.log 2>&1 || { tail -60 nsis.log; exit 1; }
+          cmake --build bld --target nsis_template_installer > nsis.log 2>&1 || { tail -60 nsis.log; exit 1; }   # (as ooRexx's builds; nsis_installer's cpack.nsi is stale)
           mkdir -p "$T/oorexx-installer"
-          cp bld/ooRexx-*.exe "$T/oorexx-installer/oorexx-setup.exe"
+          ls bld/NSIS/*.exe && cp bld/NSIS/*.exe "$T/oorexx-installer/oorexx-setup.exe"
       - name: ooRexx trunk r${{ needs.oorexx-src.outputs.rev }} (its installer, silent)
         shell: pwsh
         run: |
